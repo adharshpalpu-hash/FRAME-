@@ -15,11 +15,10 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Extract FRAME project
-        run: |
-          unzip FRAME-android-starter.zip -d extracted
+        run: unzip FRAME-android-starter.zip -d extracted
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -28,6 +27,24 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
+      - name: Fix Java Kotlin compatibility
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("extracted/FRAME/app/build.gradle.kts")
+          s = p.read_text()
+          s = s.replace(
+              "android {",
+              """android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }""",
+              1
+          )
+          p.write_text(s)
+          PY
 
       - name: Build APK
         working-directory: extracted/FRAME
@@ -38,3 +55,4 @@ jobs:
         with:
           name: FRAME-APK
           path: extracted/FRAME/app/build/outputs/apk/debug/*.apk
+
